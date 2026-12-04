@@ -21,9 +21,21 @@ EXIT_ERROR = 2
 _SAFE_VALUE_RE = re.compile(r"^[A-Za-z0-9_./:@+,=\-]*$")
 
 
+def _can_encode(text: str) -> bool:
+    """Whether stdout can print ``text`` (legacy Windows consoles can't print \u2714)."""
+    try:
+        text.encode(sys.stdout.encoding or "ascii")
+    except (UnicodeEncodeError, LookupError):
+        return False
+    return True
+
+
 class _Style:
     def __init__(self, enabled: bool) -> None:
         self.enabled = enabled
+        self.ok_mark, self.fail_mark = (
+            ("\u2714", "\u2718") if _can_encode("\u2714\u2718") else ("OK", "X")
+        )
 
     def _wrap(self, code: str, text: str) -> str:
         return f"\033[{code}m{text}\033[0m" if self.enabled else text
@@ -173,9 +185,9 @@ def _print_text(report: Report, env_label: str, example_label: str, style: _Styl
         section("Duplicated", keys, style.yellow, f"defined more than once in {path}")
 
     if report.ok:
-        print(style.green(f"✔ {env_label} matches {example_label}"))
+        print(style.green(f"{style.ok_mark} {env_label} matches {example_label}"))
     else:
-        print(style.red(f"✘ {env_label} does not match {example_label}"))
+        print(style.red(f"{style.fail_mark} {env_label} does not match {example_label}"))
 
 
 def main(argv: Sequence[str] | None = None) -> int:

@@ -147,3 +147,16 @@ def test_fix_and_from_environ_conflict(project, capsys):
     with pytest.raises(SystemExit) as exc:
         main(["--fix", "--from-environ"])
     assert exc.value.code == 2
+
+
+def test_legacy_console_encoding_does_not_crash(project, capsys, monkeypatch):
+    """Windows consoles using cp1252 cannot print the check marks."""
+    import io
+    import sys
+
+    (project / ".env").write_text("DATABASE_URL=x\nSECRET_KEY=y\nDEBUG=1\n")
+    fake_stdout = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", fake_stdout)
+    assert main(["--no-color"]) == EXIT_OK
+    fake_stdout.seek(0)
+    assert fake_stdout.read().startswith("OK ")
