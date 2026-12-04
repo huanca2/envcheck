@@ -1,0 +1,7 @@
+- id: envcheck
+  name: envcheck
+  description: Check that .env matches .env.example
+  entry: envcheck
+  language: python
+  pass_filenames: false
+  always_run: true
